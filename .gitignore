@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+cpp/hex_engine
+cpp/hex_engine_9
+.DS_Store
