@@ -5,6 +5,7 @@
 
 import struct
 import subprocess
+import time
 
 EMPTY = 0
 GREEN = 1        # green joins top and bottom, and moves first
@@ -56,8 +57,16 @@ class Screenshot:
     # adb exec-out screencap (without -p) gives a small header
     # and then 4 bytes for every pixel (red, green, blue, alpha)
     def __init__(self):
-        self.data = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
-        self.width, self.height = struct.unpack("<II", self.data[:8])
+        # adb sometimes gives back nothing or half a picture, so try again a few times
+        for attempt in range(5):
+            self.data = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
+            if len(self.data) >= 8:
+                self.width, self.height = struct.unpack("<II", self.data[:8])
+                if len(self.data) >= self.width * self.height * 4:
+                    break
+            time.sleep(0.3)
+        else:
+            raise RuntimeError("adb screencap kept failing")
         self.header = len(self.data) - self.width * self.height * 4
 
     def colour(self, x, y):
